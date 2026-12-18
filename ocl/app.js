@@ -143,6 +143,9 @@ function queryPlayersPoints({ teamNumbers, positions, startSeason, endSeason, st
         games_desc: (a, b) => b.games - a.games,
         average_desc: (a, b) => b.average - a.average,
         average_asc: (a, b) => a.average - b.average,
+        // ties on pct: the bigger sample first (a 10-0 ranks above a 1-0, a 0-10 below a 0-1)
+        win_pct_desc: (a, b) => (winPct(b) - winPct(a)) || (b.wins - a.wins) || (b.points - a.points),
+        win_pct_asc: (a, b) => (winPct(a) - winPct(b)) || (b.losses - a.losses) || (b.points - a.points),
     };
     filtered.sort(sortKeys[sort] || sortKeys.points_desc);
     return filtered.slice(0, RESULT_SIZE);
@@ -375,6 +378,8 @@ function queryPositions({ teamNumbers, positions, startSeason, endSeason, sort }
         year_asc: (a, b) => (a.season - b.season) || (a.teamNumber - b.teamNumber) || a.position.localeCompare(b.position),
         lead_pct_desc: (a, b) => (leadPct(b) - leadPct(a)) || (a.teamNumber - b.teamNumber) || (a.season - b.season) || a.position.localeCompare(b.position),
         lead_pct_asc: (a, b) => (leadPct(a) - leadPct(b)) || (a.teamNumber - b.teamNumber) || (a.season - b.season) || a.position.localeCompare(b.position),
+        win_pct_desc: (a, b) => (winPct(b) - winPct(a)) || (b.points - a.points) || (a.teamNumber - b.teamNumber) || (a.season - b.season) || a.position.localeCompare(b.position),
+        win_pct_asc: (a, b) => (winPct(a) - winPct(b)) || (a.points - b.points) || (a.teamNumber - b.teamNumber) || (a.season - b.season) || a.position.localeCompare(b.position),
     };
     allRows.sort(sortKeys[sort] || sortKeys.points_desc);
 
@@ -452,6 +457,8 @@ function queryTeamSeasons({ teamNumbers, startSeason, endSeason, sort }) {
         year_asc: (a, b) => (a.season - b.season) || (a.teamNumber - b.teamNumber),
         lead_pct_desc: (a, b) => (leadPct(b) - leadPct(a)) || (a.teamNumber - b.teamNumber) || (a.season - b.season),
         lead_pct_asc: (a, b) => (leadPct(a) - leadPct(b)) || (a.teamNumber - b.teamNumber) || (a.season - b.season),
+        win_pct_desc: (a, b) => (winPct(b) - winPct(a)) || (b.points - a.points) || (a.teamNumber - b.teamNumber) || (a.season - b.season),
+        win_pct_asc: (a, b) => (winPct(a) - winPct(b)) || (a.points - b.points) || (a.teamNumber - b.teamNumber) || (a.season - b.season),
     };
     rows.sort(sortKeys[sort] || sortKeys.points_desc);
 
@@ -825,10 +832,22 @@ function contributorsText(contributors) {
     return contributors.map(c => c.name + " " + c.pct + "%").join(", ");
 }
 
+// winning percentage, ties counted as half a win (standard W-L-T pct). 0 with no games.
+function winPct(x) {
+    const games = x.wins + x.losses + x.ties;
+    return games ? (x.wins + x.ties / 2) / games : 0;
+}
+
+// baseball-style: .714, 1.000, .000
+function fmtWinPct(x) {
+    const p = winPct(x);
+    return p === 1 ? "1.000" : p.toFixed(3).replace(/^0/, "");
+}
+
 function recordText(row) {
     let s = row.wins + "-" + row.losses;
     if (row.ties > 0) s += "-" + row.ties;
-    return "(" + s + ")";
+    return "(" + s + ") (" + fmtWinPct(row) + ")";
 }
 
 function renderPositions(rows) {
@@ -939,7 +958,7 @@ function renderStats(stats) {
 function record_(stat) {
     let s = stat.wins + "-" + stat.losses;
     if (stat.ties > 0) s += "-" + stat.ties;
-    return s;
+    return s + " (" + fmtWinPct(stat) + ")";
 }
 
 function col(text, cls) {
