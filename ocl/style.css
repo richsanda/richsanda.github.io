@@ -110,22 +110,22 @@ button.mode-btn.active {
 
 div.position-row {
     display: grid;
-    grid-template-columns: 36px 60px 50px 130px 60px 70px 1fr;
+    grid-template-columns: 48px 60px 50px 75px 60px 135px 1fr;
     align-items: center;
     column-gap: 12px;
     padding: 4px 10px;
     border-bottom: 1px solid #333;
-    font-size: 1.02em;
+    font-size: 1.1em;
 }
 
 div.team-season-row {
     display: grid;
-    grid-template-columns: 36px 60px 130px 60px 70px 1fr;
+    grid-template-columns: 36px 60px 75px 60px 135px 1fr;
     align-items: center;
     column-gap: 12px;
     padding: 4px 10px;
     border-bottom: 1px solid #333;
-    font-size: 1.02em;
+    font-size: 1.1em;
 }
 
 div.team-season-row:hover {
